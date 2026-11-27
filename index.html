@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワイン ブラインドテイスティング</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-950 via-red-950 to-rose-950 min-h-screen text-white">
+<div class="max-w-2xl mx-auto p-4">
+  <h1 class="text-2xl font-bold text-center mb-1 text-rose-200">🍷 ワイン ブラインドテイスティング</h1>
+  <p class="text-center text-rose-300/70 text-sm mb-4">産地・品種・ヴィンテージを当てよう！</p>
+
+  <div id="app">
+    <!-- Start Screen -->
+    <div id="startScreen" class="text-center">
+      <div class="bg-white/10 rounded-2xl p-8 backdrop-blur mb-6">
+        <div class="text-8xl mb-4">🍷</div>
+        <h2 class="text-xl font-bold mb-2">ブラインドテイスティング練習</h2>
+        <p class="text-rose-200/70 text-sm mb-4">10ラウンドのゲームで産地・品種・ヴィンテージを当てる力を鍛えよう</p>
+        <div id="startHighScore" class="text-rose-300 mb-4"></div>
+      </div>
+      <button onclick="startGame()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold py-3 px-10 rounded-full text-lg shadow-lg">ゲーム開始</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="hidden">
+      <div class="flex justify-between items-center mb-3">
+        <span class="text-sm text-rose-300">ラウンド <span id="roundNum">1</span>/10</span>
+        <span class="text-sm text-rose-200">スコア: <span id="scoreDisplay">0</span> pts</span>
+      </div>
+      <div class="w-full bg-rose-900/50 rounded-full h-1.5 mb-4">
+        <div id="progressBar" class="bg-rose-400 h-1.5 rounded-full transition-all" style="width:0%"></div>
+      </div>
+
+      <!-- Wine Clue Card -->
+      <div class="bg-white/10 rounded-2xl p-5 backdrop-blur mb-4 border border-white/20">
+        <h3 class="text-center text-rose-200 font-semibold mb-4 text-sm">— テイスティングノート —</h3>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div class="bg-white/10 rounded-xl p-3 text-center">
+            <div id="clueColor" class="text-2xl mb-1"></div>
+            <div class="text-xs text-gray-300">色調</div>
+            <div id="clueColorText" class="font-semibold text-sm"></div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3 text-center">
+            <div class="text-2xl mb-1">⚖️</div>
+            <div class="text-xs text-gray-300">ボディ</div>
+            <div id="clueBody" class="font-semibold text-sm"></div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3 text-center">
+            <div class="text-2xl mb-1">🌿</div>
+            <div class="text-xs text-gray-300">タンニン</div>
+            <div id="clueTannin" class="font-semibold text-sm"></div>
+          </div>
+          <div class="bg-white/10 rounded-xl p-3 text-center">
+            <div class="text-2xl mb-1">🍋</div>
+            <div class="text-xs text-gray-300">酸味</div>
+            <div id="clueAcidity" class="font-semibold text-sm"></div>
+          </div>
+        </div>
+        <div class="bg-white/5 rounded-xl p-3">
+          <div class="text-xs text-gray-400 mb-1">アロマ</div>
+          <div id="clueAromas" class="text-sm text-rose-100"></div>
+        </div>
+      </div>
+
+      <!-- Guess Form -->
+      <div id="guessForm" class="bg-white/10 rounded-2xl p-4 backdrop-blur mb-4 border border-white/20">
+        <h3 class="text-sm font-semibold text-rose-200 mb-3">あなたの推測</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">産地 (地域)</label>
+            <select id="guessRegion" class="w-full bg-white/20 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="">選択してください</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">ぶどう品種</label>
+            <select id="guessGrape" class="w-full bg-white/20 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="">選択してください</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">ヴィンテージ（年）</label>
+            <select id="guessVintage" class="w-full bg-white/20 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="">選択してください</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="submitGuess()" class="mt-4 w-full bg-rose-700 hover:bg-rose-600 py-2 rounded-xl font-semibold">答え合わせ</button>
+      </div>
+
+      <!-- Answer Reveal -->
+      <div id="answerReveal" class="hidden bg-white/10 rounded-2xl p-4 backdrop-blur mb-4 border border-rose-500/40">
+        <div id="roundScore" class="text-center text-2xl font-bold mb-3"></div>
+        <div id="wineInfoCard" class="mb-3"></div>
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">テイスティングノートを記録</label>
+          <textarea id="tastingNote" rows="2" placeholder="香り・味わい・余韻など..." class="w-full bg-white/20 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-rose-400 placeholder-gray-400"></textarea>
+          <button onclick="saveNote()" class="mt-1 text-xs bg-purple-700 hover:bg-purple-600 px-3 py-1 rounded-full">ノートを保存</button>
+        </div>
+        <button onclick="nextRound()" id="nextRoundBtn" class="mt-3 w-full bg-rose-700 hover:bg-rose-600 py-2 rounded-xl font-semibold">次のラウンド →</button>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="resultScreen" class="hidden text-center">
+      <div class="bg-white/10 rounded-2xl p-8 backdrop-blur mb-6">
+        <div class="text-6xl mb-3">🏆</div>
+        <h2 class="text-2xl font-bold mb-2">テイスティング完了！</h2>
+        <div id="finalScore" class="text-4xl text-rose-300 font-bold mb-2"></div>
+        <div id="finalGrade" class="text-lg text-gray-300 mb-4"></div>
+        <div id="scoreBreakdown" class="text-sm text-gray-400 mb-4"></div>
+      </div>
+      <button onclick="startGame()" class="bg-rose-700 hover:bg-rose-600 py-3 px-8 rounded-full font-bold">再挑戦</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const wines = [
+  { name: 'シャトー・マルゴー 2015', region: 'ボルドー（マルゴー）', grape: 'カベルネ・ソーヴィニヨン', vintage: 2015, color: '赤', colorEmoji: '🍷', body: 'フル', tannin: '高い', acidity: '中程度', aromas: 'ブラックカラント、杉、タバコ、カシス', terroir: 'ジロンド左岸の砂利質土壌', foodPairing: 'ステーキ、ラム肉のロースト', description: 'ボルドー第一特別級の中でも最も優雅と呼ばれる' },
+  { name: 'ブルゴーニュ・ロマネコンティ 2018', region: 'ブルゴーニュ（コート・ドール）', grape: 'ピノ・ノワール', vintage: 2018, color: '赤', colorEmoji: '🍷', body: 'ミディアム', tannin: '中程度', acidity: '高い', aromas: 'チェリー、バラ、スミレ、なめし革', terroir: 'ヴォーヌ・ロマネの石灰岩土壌', foodPairing: 'ウズラ、鴨肉、トリュフ', description: '世界最高峰のピノ・ノワール産地' },
+  { name: 'ロック・パラン シャルドネ 2020', region: 'ブルゴーニュ（コート・ド・ボーヌ）', grape: 'シャルドネ', vintage: 2020, color: '白', colorEmoji: '🥂', body: 'フル', tannin: 'なし', acidity: '高い', aromas: 'バター、バニラ、洋梨、トースト', terroir: '石灰岩・マルヌ質土壌', foodPairing: 'ロブスター、フォアグラ、白身魚', description: 'コート・ド・ボーヌを代表する白ワイン' },
+  { name: 'ガヤ バルバレスコ 2017', region: 'ピエモンテ（バルバレスコ）', grape: 'ネッビオーロ', vintage: 2017, color: '赤', colorEmoji: '🍷', body: 'フル', tannin: '非常に高い', acidity: '高い', aromas: 'タール、スミレ、チェリー、なめし革', terroir: 'カルカレオ土壌（泥灰土）', foodPairing: 'トリュフ、ジビエ、熟成チーズ', description: 'イタリアの王様ワイン・バルバレスコ' },
+  { name: 'ヴェガ・シシリア ウニコ 2012', region: 'リベラ・デル・ドゥエロ（スペイン）', grape: 'テンプラニーリョ', vintage: 2012, color: '赤', colorEmoji: '🍷', body: 'フル', tannin: '高い', acidity: '中程度', aromas: 'プラム、タバコ、カカオ、オレンジピール', terroir: '高地石灰岩・砂質土壌', foodPairing: '子羊の丸焼き、イベリコハム', description: 'スペイン最高峰と称される伝説的ワイン' },
+  { name: 'クロ・デュ・ヴァル カベルネ 2019', region: 'ナパ・ヴァレー（カリフォルニア）', grape: 'カベルネ・ソーヴィニヨン', vintage: 2019, color: '赤', colorEmoji: '🍷', body: 'フル', tannin: '高い', acidity: '低め', aromas: 'ユーカリ、ブラックベリー、バニラ、コーヒー', terroir: '沖積扇状地・ロームとシルト', foodPairing: 'バーベキュー、チェダーチーズ', description: 'ナパヴァレーの日照りが生む熟熟した果実味' },
+  { name: 'モエ・エ・シャンドン ブランドブラン NV', region: 'シャンパーニュ（フランス）', grape: 'シャルドネ', vintage: 2021, color: 'ロゼ', colorEmoji: '🌸', body: 'ライト', tannin: 'なし', acidity: '非常に高い', aromas: 'レモン、白桃、ブリオッシュ、ミネラル', terroir: 'コート・デ・ブラン白亜質土壌', foodPairing: 'オイスター、キャビア、フルーツ', description: 'シャンパーニュを代表するブラン・ド・ブラン' },
+  { name: 'トリンケデイラ 2016', region: 'アレンテージョ（ポルトガル）', grape: 'トゥリガ・ナショナル', vintage: 2016, color: '赤', colorEmoji: '🍷', body: 'フル', tannin: '高い', acidity: '中程度', aromas: 'ブルーベリー、シナモン、クローブ、土', terroir: '花崗岩と粘土質土壌', foodPairing: '豚の丸焼き、コルク産チーズ', description: 'ポルトガル南部の濃厚な赤ワイン' },
+  { name: 'グリューナー・ヴェルトリーナー スマラクト 2021', region: 'ヴァッハウ（オーストリア）', grape: 'グリューナー・ヴェルトリーナー', vintage: 2021, color: '白', colorEmoji: '🥂', body: 'ミディアム', tannin: 'なし', acidity: '高い', aromas: '白コショウ、グレープフルーツ、ハーブ、ミネラル', terroir: 'ドナウ川沿いの急斜面・片麻岩', foodPairing: 'アスパラガス、ホタテ貝、川魚', description: 'オーストリア最高峰の白ワイン産地・ヴァッハウ' },
+  { name: 'サンタ・リタ カルメネール 2022', region: 'コルチャグア・ヴァレー（チリ）', grape: 'カルメネール', vintage: 2022, color: '赤', colorEmoji: '🍷', body: 'ミディアム', tannin: '中程度', acidity: '中程度', aromas: 'パプリカ、緑のピーマン、ブラックチェリー', terroir: 'アンデス山麓の沖積土', foodPairing: 'バーベキュー、メキシカン料理', description: 'チリのシグネチャー品種・カルメネール' },
+  { name: 'リオハ グラン・レセルバ 2014', region: 'リオハ（スペイン）', grape: 'テンプラニーリョ', vintage: 2014, color: '赤', colorEmoji: '🍷', body: 'ミディアム', tannin: '中程度', acidity: '中程度', aromas: 'バニラ、ストロベリー、ガーリック、アメリカンオーク', terroir: '石灰岩・粘土質土壌', foodPairing: 'パエリャ、ラムチョップ', description: '長期樽熟成が生む伝統スタイルのリオハ' },
+  { name: 'ゲヴュルツトラミネール ヴァンダンジュ・タルディヴ 2019', region: 'アルザス（フランス）', grape: 'ゲヴュルツトラミネール', vintage: 2019, color: '白', colorEmoji: '🥂', body: 'フル', tannin: 'なし', acidity: '低め', aromas: 'ライチ、バラ、ジンジャー、スパイス', terroir: '花崗岩・砂質土壌', foodPairing: 'フォアグラ、アジア料理、フルーツタルト', description: 'アルザス遅摘み葡萄の芳醇な甘口ワイン' },
+];
+
+const regions = [...new Set(wines.map(w => w.region))];
+const grapes = [...new Set(wines.map(w => w.grape))];
+const vintageRanges = ['2010年以前', '2011-2015年', '2016-2018年', '2019-2022年'];
+
+function getVintageRange(year) {
+  if (year <= 2010) return '2010年以前';
+  if (year <= 2015) return '2011-2015年';
+  if (year <= 2018) return '2016-2018年';
+  return '2019-2022年';
+}
+
+let questions = [], currentRound = 0, totalScore = 0;
+
+function populateSelects() {
+  const rEl = document.getElementById('guessRegion');
+  const gEl = document.getElementById('guessGrape');
+  const vEl = document.getElementById('guessVintage');
+
+  rEl.innerHTML = '<option value="">産地を選択</option>';
+  gEl.innerHTML = '<option value="">品種を選択</option>';
+  vEl.innerHTML = '<option value="">ヴィンテージ範囲を選択</option>';
+
+  regions.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; rEl.appendChild(o); });
+  grapes.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; gEl.appendChild(o); });
+  vintageRanges.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; vEl.appendChild(o); });
+}
+
+function startGame() {
+  questions = [...wines].sort(() => Math.random() - 0.5).slice(0, 10);
+  currentRound = 0; totalScore = 0;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  populateSelects();
+  showRound();
+}
+
+function showRound() {
+  if (currentRound >= questions.length) { showResult(); return; }
+  const wine = questions[currentRound];
+  document.getElementById('roundNum').textContent = currentRound + 1;
+  document.getElementById('scoreDisplay').textContent = totalScore;
+  document.getElementById('progressBar').style.width = `${(currentRound / questions.length) * 100}%`;
+
+  document.getElementById('clueColor').textContent = wine.colorEmoji;
+  document.getElementById('clueColorText').textContent = wine.color;
+  document.getElementById('clueBody').textContent = wine.body;
+  document.getElementById('clueTannin').textContent = wine.tannin;
+  document.getElementById('clueAcidity').textContent = wine.acidity;
+  document.getElementById('clueAromas').textContent = wine.aromas;
+
+  document.getElementById('guessRegion').value = '';
+  document.getElementById('guessGrape').value = '';
+  document.getElementById('guessVintage').value = '';
+  document.getElementById('guessForm').classList.remove('hidden');
+  document.getElementById('answerReveal').classList.add('hidden');
+}
+
+function submitGuess() {
+  const wine = questions[currentRound];
+  const guessRegion = document.getElementById('guessRegion').value;
+  const guessGrape = document.getElementById('guessGrape').value;
+  const guessVintage = document.getElementById('guessVintage').value;
+
+  if (!guessRegion || !guessGrape || !guessVintage) { alert('全て選択してください'); return; }
+
+  let pts = 0, details = [];
+  if (guessRegion === wine.region) { pts += 40; details.push('✅ 産地: +40点'); }
+  else details.push(`❌ 産地: 正解は「${wine.region}」`);
+  if (guessGrape === wine.grape) { pts += 35; details.push('✅ 品種: +35点'); }
+  else details.push(`❌ 品種: 正解は「${wine.grape}」`);
+  if (guessVintage === getVintageRange(wine.vintage)) { pts += 25; details.push('✅ ヴィンテージ: +25点'); }
+  else details.push(`❌ ヴィンテージ: 正解は「${getVintageRange(wine.vintage)}」(${wine.vintage}年)`);
+  totalScore += pts;
+
+  document.getElementById('guessForm').classList.add('hidden');
+  document.getElementById('answerReveal').classList.remove('hidden');
+  document.getElementById('roundScore').innerHTML = `<span class="text-${pts >= 75 ? 'green' : pts >= 35 ? 'yellow' : 'red'}-300">${pts}点 / 100点</span>`; // xss-ok: 内部定数のみ・ユーザー入力なし
+  document.getElementById('wineInfoCard').innerHTML = ` // xss-ok: 内部定数のみ・ユーザー入力なし
+    <div class="bg-white/10 rounded-xl p-3 text-sm mb-3">
+      <div class="font-bold text-rose-200 mb-2">🍷 ${wine.name}</div>
+      <div class="text-xs space-y-1">
+        ${details.map(d => `<div>${d}</div>`).join('')}
+      </div>
+    </div>
+    <div class="bg-purple-900/40 rounded-xl p-3 text-xs">
+      <div class="font-semibold text-purple-200 mb-1">ワイン情報</div>
+      <div><strong>テロワール:</strong> ${wine.terroir}</div>
+      <div><strong>フードペアリング:</strong> ${wine.foodPairing}</div>
+      <div class="text-gray-300 mt-1">${wine.description}</div>
+    </div>`;
+
+  const nextBtn = document.getElementById('nextRoundBtn');
+  nextBtn.textContent = currentRound + 1 < questions.length ? '次のラウンド →' : '結果を見る';
+}
+
+function saveNote() {
+  const wine = questions[currentRound];
+  const note = document.getElementById('tastingNote').value.trim();
+  if (!note) return;
+  const notes = JSON.parse(localStorage.getItem('wineTastingNotes') || '[]');
+  notes.unshift({ wine: wine.name, note, date: new Date().toLocaleDateString('ja-JP') });
+  localStorage.setItem('wineTastingNotes', JSON.stringify(notes.slice(0, 50)));
+  document.getElementById('tastingNote').value = '';
+  alert('テイスティングノートを保存しました！');
+}
+
+function nextRound() {
+  currentRound++;
+  showRound();
+}
+
+function showResult() {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  const max = questions.length * 100;
+  const pct = totalScore / max;
+  document.getElementById('finalScore').textContent = `${totalScore} / ${max} 点`;
+  const grades = [
+    [0.9, 'ソムリエ級！素晴らしいテイスティング'],
+    [0.7, 'ワイン上級者！かなり正確な判断'],
+    [0.5, 'ワイン愛好家！引き続き練習しよう'],
+    [0.3, 'ワイン入門者 — 知識を積み上げよう'],
+    [0, '初心者 — ワインの勉強を始めよう！'],
+  ];
+  const grade = grades.find(g => pct >= g[0]);
+  document.getElementById('finalGrade').textContent = grade[1];
+
+  const best = Math.max(totalScore, parseInt(localStorage.getItem('wineBestScore') || '0'));
+  localStorage.setItem('wineBestScore', best);
+  if (best > 0) document.getElementById('scoreBreakdown').textContent = `ハイスコア: ${best}点`;
+  const hs = localStorage.getItem('wineBestScore');
+  if (hs) document.getElementById('startHighScore').textContent = `ハイスコア: ${hs}点`;
+}
+
+const hs = localStorage.getItem('wineBestScore');
+if (hs) document.getElementById('startHighScore').textContent = `ハイスコア: ${hs}点`;
+</script>
+</body>
+</html>
